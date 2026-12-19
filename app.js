@@ -37,9 +37,14 @@ console.log("DB URL:", dbUrl.split("@")[1]);
  .catch((err)=>{
     console.log(err);
  });
-await mongoose.connect(dbUrl, {
-    dbName: "Wanderlust"
-});
+async function main() {
+    await mongoose.connect(dbUrl, {
+        dbName: "Wanderlust"
+    });
+    console.log("connected to db");
+}
+
+main().catch(err => console.log(err));
  app.set("view engine","ejs");
  app.set("views",path.join(__dirname,"views"));
  app.use(express.urlencoded({extended:true}));
