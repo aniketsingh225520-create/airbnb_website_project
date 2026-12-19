@@ -27,6 +27,7 @@ const LocalStrategy=require("passport-local");
 const User=require("./models/user.js");
 const userRouter=require("./Routes/user.js");
 const dbUrl=process.env.ATLASDB_URL;
+console.log("DB URL:", dbUrl.split("@")[1]);
  // connecting a database wanderlust..... with mongoose
  main().then(()=>{
     console.log("connected to db");

@@ -10,7 +10,7 @@ module.exports.index = async (req, res) => {
             location: { $regex: search, $options: "i" }
           })
         : await Listing.find({});
-                 console.log(allListings.length);
+                
     res.render("listings/index", { allListings });
 };
  module.exports.renderNewForm=async(req,res)=>{
