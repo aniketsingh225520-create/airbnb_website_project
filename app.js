@@ -42,7 +42,10 @@ async function main() {
         dbName: "Wanderlust"
     });
     console.log("connected to db");
+  console.log("Database name:", mongoose.connection.name);
+    console.log("Listings count:", await mongoose.connection.db.collection("listings").countDocuments({}));
 }
+   
 
 main().catch(err => console.log(err));
  app.set("view engine","ejs");
