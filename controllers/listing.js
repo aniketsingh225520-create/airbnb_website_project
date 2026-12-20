@@ -31,14 +31,17 @@ module.exports.showListing = async (req, res) => {
     try {
         const { id } = req.params;
 
-        const listings = await Listing.collection.find({}).toArray();
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            req.flash("error", "Invalid listing ID!");
+            return res.redirect("/listings");
+        }
 
-        const rawListing = listings.find(
-            item => item._id.toString() === id
-        );
-
-        console.log("REQUESTED ID:", id);
-        console.log("LISTING FOUND:", rawListing ? "YES" : "NO");
+        // Find listing by comparing its ID as a string
+        const rawListing = await Listing.collection.findOne({
+            $expr: {
+                $eq: [{ $toString: "$_id" }, id.trim()]
+            }
+        });
 
         if (!rawListing) {
             req.flash("error", "Listing not found!");
@@ -47,13 +50,20 @@ module.exports.showListing = async (req, res) => {
 
         const listing = Listing.hydrate(rawListing);
 
-        await listing.populate("reviews");
+        // Populate listing owner and review authors
         await listing.populate("owner");
+
+        await listing.populate({
+            path: "reviews",
+            populate: {
+                path: "author"
+            }
+        });
 
         res.render("listings/show.ejs", { listing });
 
     } catch (err) {
-        console.log("SHOW ERROR:", err);
+        console.log("SHOW LISTING ERROR:", err);
         res.status(500).send("Unable to load listing.");
     }
 };

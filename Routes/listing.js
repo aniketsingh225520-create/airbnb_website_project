@@ -10,7 +10,7 @@ const multer = require("multer");
 const { storage } = require("../cloudConfig.js");
 const upload = multer({ storage });
 
-// Index and Create
+// Index and Create Listing
 router.route("/")
     .get(wrapAsync(listingController.index))
     .post(
@@ -27,7 +27,7 @@ router.get(
     wrapAsync(listingController.renderNewForm)
 );
 
-// Show, Update and Delete
+// Show, Update and Delete Listing
 router.route("/:id")
     .get(wrapAsync(listingController.showListing))
     .put(
