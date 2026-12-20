@@ -55,13 +55,14 @@ async function main() {
     const count = await Listing.countDocuments({});
     console.log("Listings count:", count);
 
-    // DEBUG: Check Mongoose collection
     console.log("Mongoose collection:", Listing.collection.name);
 
-    // DEBUG: Check a particular listing
-    const test = await Listing.findById("6b23b97b13ba87628b7e131d");
+    // Direct MongoDB test
+    const test = await Listing.collection.findOne({
+        _id: new mongoose.Types.ObjectId("6b23b97b13ba87628b7e131d")
+    });
 
-    console.log("Test listing:", test ? test.title : "NOT FOUND");
+    console.log("RAW MONGODB TEST:", test);
 
     const store = MongoStore.create({
         client: mongoose.connection.getClient(),
