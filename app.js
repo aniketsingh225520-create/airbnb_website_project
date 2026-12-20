@@ -57,6 +57,17 @@ async function main() {
 
     console.log("Mongoose collection:", Listing.collection.name);
 
+    // Check actual Atlas cluster
+    console.log("DATABASE HOST:", mongoose.connection.host);
+
+    // Check first five listing records
+    const ids = await Listing.collection
+        .find({}, { projection: { _id: 1, title: 1 } })
+        .limit(5)
+        .toArray();
+
+    console.log("RENDER LISTING IDS:", ids);
+
     // Direct MongoDB test
     const test = await Listing.collection.findOne({
         _id: new mongoose.Types.ObjectId("6b23b97b13ba87628b7e131d")
@@ -131,4 +142,4 @@ async function main() {
 
 main().catch((err) => {
     console.error("Application Startup Error:", err);
-});
+})
