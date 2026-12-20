@@ -56,14 +56,30 @@ async function main() {
     const count = await Listing.countDocuments({});
     console.log("Listings count:", count);
 
-    // Check listing owner on Render
+    // Check listing and owner on Render
     const testListing = await Listing.findOne({
         title: "Funny Winter place"
-    }).populate("owner");
+    });
 
     console.log("LISTING FOUND:", testListing ? "YES" : "NO");
-    console.log("OWNER:", testListing?.owner);
-    console.log("OWNER NAME:", testListing?.owner?.username);
+    console.log("LISTING OWNER ID:", testListing?.owner);
+
+    // Check user directly
+    const ownerCheck = await User.findById(
+        "6b21057761391a015602808d"
+    );
+
+    console.log("USER COLLECTION:", User.collection.name);
+    console.log("DIRECT USER FOUND:", ownerCheck ? "YES" : "NO");
+    console.log("DIRECT USERNAME:", ownerCheck?.username);
+
+    // Check Mongoose population
+    if (testListing) {
+        await testListing.populate("owner");
+
+        console.log("POPULATED OWNER:", testListing.owner);
+        console.log("OWNER NAME:", testListing.owner?.username);
+    }
 
     const store = MongoStore.create({
         client: mongoose.connection.getClient(),
