@@ -21,7 +21,8 @@ module.exports.showListing= async(req,res)=>{
    console.log("CLICKED LISTING ID:", id);
    const listing=await Listing.findById(id).populate({path:"reviews",populate:{
    path:"author", 
-   },}).populate("owner");// id ke basis pr listing ka pura ka pura data aa jayega .....
+   },}).populate("owner");
+   console.log("LISTING FOUND:", listing ? "YES" : "NO");// id ke basis pr listing ka pura ka pura data aa jayega .....
    if(!listing){
     req.flash("error","Listing you requested for does not exist!");
      return res.redirect("/listings");
