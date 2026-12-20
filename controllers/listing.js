@@ -2,6 +2,7 @@ const Listing=require("../models/listing");
 const mbxGeocoding = require('@mapbox/mapbox-sdk/services/geocoding');
 const mapToken=process.env.MAP_TOKEN;
 const geocodingClient = mbxGeocoding({ accessToken: mapToken});
+const mongoose = require("mongoose");
 module.exports.index = async (req, res) => {
     const { search } = req.query;
 
@@ -13,38 +14,50 @@ module.exports.index = async (req, res) => {
                 
     res.render("listings/index", { allListings });
 };
- module.exports.renderNewForm=async(req,res)=>{
-   res.render("listings/new.ejs");
-  };
+ 
 module.exports.showListing = async (req, res) => {
-    let { id } = req.params;
-
     try {
-        const listing = await Listing.findById(id)
-            .populate({
-                path: "reviews",
-                populate: {
-                    path: "author"
-                }
-            })
-            .populate("owner");
+        const { id } = req.params;
 
-        console.log("SHOW LISTING ID:", id);
-        console.log("LISTING FOUND:", listing ? "YES" : "NO");
+        // Validate listing ID
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            req.flash("error", "Invalid listing ID!");
+            return res.redirect("/listings");
+        }
 
-        if (!listing) {
+        // Fetch directly from MongoDB
+        const rawListing = await Listing.collection.findOne({
+            _id: new mongoose.Types.ObjectId(id)
+        });
+
+        console.log("RAW LISTING FOUND:", rawListing ? "YES" : "NO");
+
+        if (!rawListing) {
             req.flash("error", "Listing you requested for does not exist!");
             return res.redirect("/listings");
         }
+
+        // Convert into Mongoose document
+        const listing = Listing.hydrate(rawListing);
+
+        // Populate reviews and owner
+        await listing.populate({
+            path: "reviews",
+            populate: {
+                path: "author"
+            }
+        });
+
+        await listing.populate("owner");
 
         res.render("listings/show.ejs", { listing });
 
     } catch (err) {
         console.log("SHOW LISTING ERROR:", err);
-        req.flash("error", "Unable to load this listing!");
-        res.redirect("/listings");
+        res.status(500).send("Unable to load listing.");
     }
 };
+
  module.exports.createListing=async(req,res,next)=>{
 let response=await geocodingClient.forwardGeocode({
   query: req.body.listing.location,
