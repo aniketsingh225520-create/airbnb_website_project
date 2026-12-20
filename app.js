@@ -11,14 +11,7 @@ const methodOverride = require("method-override");
 const ejsMate = require("ejs-mate");
 
 const Listing = require("./models/listing.js");
-const wrapAsync = require("./utils/wrapAsync.js");
 const ExpressError = require("./utils/ExpressError.js");
-
-const { listingSchema, reviewSchema } = require("./schema.js");
-const Review = require("./models/review.js");
-
-const listings = require("./Routes/listing.js");
-const reviews = require("./Routes/review.js");
 
 const session = require("express-session");
 const MongoStore = require("connect-mongo").default;
@@ -29,6 +22,9 @@ const LocalStrategy = require("passport-local");
 
 const User = require("./models/user.js");
 const userRouter = require("./Routes/user.js");
+
+const listings = require("./Routes/listing.js");
+const reviews = require("./Routes/review.js");
 
 const dbUrl = process.env.ATLASDB_URL;
 
@@ -51,29 +47,30 @@ async function main() {
 
     console.log("Connected to MongoDB Atlas");
     console.log("Database name:", mongoose.connection.name);
+    console.log("Database host:", mongoose.connection.host);
+    console.log("Mongoose collection:", Listing.collection.name);
 
     const count = await Listing.countDocuments({});
     console.log("Listings count:", count);
 
-    console.log("Mongoose collection:", Listing.collection.name);
-
-    // Check actual Atlas cluster
-    console.log("DATABASE HOST:", mongoose.connection.host);
-
-    // Check first five listing records
-    const ids = await Listing.collection
-        .find({}, { projection: { _id: 1, title: 1 } })
-        .limit(5)
-        .toArray();
-
-    console.log("RENDER LISTING IDS:", ids);
-
-    // Direct MongoDB test
-    const test = await Listing.collection.findOne({
-        _id: new mongoose.Types.ObjectId("6b23b97b13ba87628b7e131d")
+    // Latest MongoDB diagnostic: find listing by title
+    const testListing = await Listing.collection.findOne({
+        title: "Modern Loft in Downtown"
     });
 
-    console.log("RAW MONGODB TEST:", test);
+    console.log("FOUND BY TITLE:", testListing ? "YES" : "NO");
+
+    if (testListing) {
+        console.log("ACTUAL ID:", testListing._id.toString());
+        console.log("ID TYPE:", testListing._id._bsontype);
+
+        // Check using the exact ID returned by MongoDB
+        const checkId = await Listing.collection.findOne({
+            _id: testListing._id
+        });
+
+        console.log("FOUND BY ACTUAL ID:", checkId ? "YES" : "NO");
+    }
 
     const store = MongoStore.create({
         client: mongoose.connection.getClient(),
@@ -142,4 +139,4 @@ async function main() {
 
 main().catch((err) => {
     console.error("Application Startup Error:", err);
-})
+});
