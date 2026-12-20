@@ -32,12 +32,10 @@ const userRouter = require("./Routes/user.js");
 
 const dbUrl = process.env.ATLASDB_URL;
 
-// Check environment variables
 if (!dbUrl || !process.env.SECRET) {
     throw new Error("ATLASDB_URL or SECRET is missing");
 }
 
-// Basic app configuration
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 
@@ -46,7 +44,6 @@ app.use(methodOverride("_method"));
 app.engine("ejs", ejsMate);
 app.use(express.static(path.join(__dirname, "public")));
 
-// Connect to MongoDB Atlas
 async function main() {
     await mongoose.connect(dbUrl, {
         dbName: "Wanderlust"
@@ -55,13 +52,17 @@ async function main() {
     console.log("Connected to MongoDB Atlas");
     console.log("Database name:", mongoose.connection.name);
 
-    const count = await mongoose.connection.db
-        .collection("listings")
-        .countDocuments({});
-
+    const count = await Listing.countDocuments({});
     console.log("Listings count:", count);
 
-    // MongoDB Session Store
+    // DEBUG: Check Mongoose collection
+    console.log("Mongoose collection:", Listing.collection.name);
+
+    // DEBUG: Check a particular listing
+    const test = await Listing.findById("6b23b97b13ba87628b7e131d");
+
+    console.log("Test listing:", test ? test.title : "NOT FOUND");
+
     const store = MongoStore.create({
         client: mongoose.connection.getClient(),
         dbName: "Wanderlust",
@@ -75,7 +76,6 @@ async function main() {
         console.log("Session Store Error:", err);
     });
 
-    // Session Configuration
     const sessionOptions = {
         store,
         secret: process.env.SECRET,
@@ -90,7 +90,6 @@ async function main() {
     app.use(session(sessionOptions));
     app.use(flash());
 
-    // Passport Configuration
     app.use(passport.initialize());
     app.use(passport.session());
 
@@ -98,7 +97,6 @@ async function main() {
     passport.serializeUser(User.serializeUser());
     passport.deserializeUser(User.deserializeUser());
 
-    // Local Variables
     app.use((req, res, next) => {
         res.locals.success = req.flash("success");
         res.locals.error = req.flash("error");
@@ -106,17 +104,14 @@ async function main() {
         next();
     });
 
-    // Routes
     app.use("/listings", listings);
     app.use("/listings/:id/reviews", reviews);
     app.use("/", userRouter);
 
-    // 404 Error
     app.use((req, res, next) => {
         next(new ExpressError(404, "Page not found!"));
     });
 
-    // Error Handler
     app.use((err, req, res, next) => {
         const {
             statusCode = 500,
@@ -126,7 +121,6 @@ async function main() {
         res.status(statusCode).render("error.ejs", { message });
     });
 
-    // Start Server
     const PORT = process.env.PORT || 8080;
 
     app.listen(PORT, () => {
@@ -134,7 +128,6 @@ async function main() {
     });
 }
 
-// Start application
 main().catch((err) => {
     console.error("Application Startup Error:", err);
 });
