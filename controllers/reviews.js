@@ -50,21 +50,19 @@ module.exports.destroyReview = async (req, res) => {
     const { id, reviewId } = req.params;
 
     try {
-        // Find listing using the working ID comparison
-        const allListings = await Listing.collection.find({}).toArray();
-
-        const rawListing = allListings.find(
-            item => item._id.toString() === id.trim()
-        );
+        // Find listing directly in MongoDB
+        const rawListing = await Listing.collection.findOne({
+            $expr: {
+                $eq: [{ $toString: "$_id" }, id.trim()]
+            }
+        });
 
         if (!rawListing) {
             req.flash("error", "Listing not found!");
             return res.redirect("/listings");
         }
 
-        const listing = Listing.hydrate(rawListing);
-
-        // Check whether review exists
+        // Check review exists
         const review = await Review.findById(reviewId);
 
         if (!review) {
@@ -72,9 +70,11 @@ module.exports.destroyReview = async (req, res) => {
             return res.redirect(`/listings/${id}`);
         }
 
-        // Remove review reference from listing
-        listing.reviews.pull(reviewId);
-        await listing.save();
+        // Remove review ID without Mongoose version checking
+        await Listing.collection.updateOne(
+            { _id: rawListing._id },
+            { $pull: { reviews: review._id } }
+        );
 
         // Delete review document
         await Review.findByIdAndDelete(reviewId);
