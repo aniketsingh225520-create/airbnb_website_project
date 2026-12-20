@@ -16,22 +16,35 @@ module.exports.index = async (req, res) => {
  module.exports.renderNewForm=async(req,res)=>{
    res.render("listings/new.ejs");
   };
-module.exports.showListing= async(req,res)=>{
-   let {id}=req.params;
-   console.log("CLICKED LISTING ID:", id);
-   const listing=await Listing.findById(id).populate({path:"reviews",populate:{
-   path:"author", 
-   },}).populate("owner");
-   console.log("LISTING FOUND:", listing ? "YES" : "NO");// id ke basis pr listing ka pura ka pura data aa jayega .....
-   if(!listing){
-    req.flash("error","Listing you requested for does not exist!");
-     return res.redirect("/listings");
-   }
+module.exports.showListing = async (req, res) => {
+    let { id } = req.params;
 
-   console.log(listing);
-   res.render("listings/show.ejs",{listing});
- };
+    try {
+        const listing = await Listing.findById(id)
+            .populate({
+                path: "reviews",
+                populate: {
+                    path: "author"
+                }
+            })
+            .populate("owner");
 
+        console.log("SHOW LISTING ID:", id);
+        console.log("LISTING FOUND:", listing ? "YES" : "NO");
+
+        if (!listing) {
+            req.flash("error", "Listing you requested for does not exist!");
+            return res.redirect("/listings");
+        }
+
+        res.render("listings/show.ejs", { listing });
+
+    } catch (err) {
+        console.log("SHOW LISTING ERROR:", err);
+        req.flash("error", "Unable to load this listing!");
+        res.redirect("/listings");
+    }
+};
  module.exports.createListing=async(req,res,next)=>{
 let response=await geocodingClient.forwardGeocode({
   query: req.body.listing.location,
