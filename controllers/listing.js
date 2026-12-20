@@ -18,6 +18,7 @@ module.exports.index = async (req, res) => {
   };
 module.exports.showListing= async(req,res)=>{
    let {id}=req.params;
+   console.log("CLICKED LISTING ID:", id);
    const listing=await Listing.findById(id).populate({path:"reviews",populate:{
    path:"author", 
    },}).populate("owner");// id ke basis pr listing ka pura ka pura data aa jayega .....
