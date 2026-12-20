@@ -15,8 +15,8 @@ module.exports.index = async (req, res) => {
     const allListings = search
         ? await Listing.find({
             location: { $regex: search, $options: "i" }
-        })
-        : await Listing.find({});
+        }).populate("owner")
+        : await Listing.find({}).populate("owner");
 
     res.render("listings/index", { allListings });
 };
@@ -28,44 +28,28 @@ module.exports.renderNewForm = (req, res) => {
 
 
 // Show Listing Route
+
 module.exports.showListing = async (req, res) => {
     try {
         const { id } = req.params;
 
-        // Validate listing ID
         if (!mongoose.Types.ObjectId.isValid(id)) {
             req.flash("error", "Invalid listing ID!");
             return res.redirect("/listings");
         }
 
-        // Find listing using the working ID comparison
-        const allListings = await Listing.collection.find({}).toArray();
+        const listing = await Listing.findById(id)
+            .populate("owner")
+            .populate({
+                path: "reviews",
+                populate: {
+                    path: "author"
+                }
+            });
 
-        const rawListing = allListings.find(
-            item => item._id.toString() === id.trim()
-        );
-
-        if (!rawListing) {
+        if (!listing) {
             req.flash("error", "Listing not found!");
             return res.redirect("/listings");
-        }
-
-        const listing = Listing.hydrate(rawListing);
-
-        // Populate owner
-        await listing.populate("owner");
-
-        // Populate reviews and review authors
-        await listing.populate({
-            path: "reviews",
-            populate: {
-                path: "author"
-            }
-        });
-
-        // Ensure reviews is always an array
-        if (!listing.reviews) {
-            listing.reviews = [];
         }
 
         res.render("listings/show.ejs", { listing });
@@ -75,6 +59,7 @@ module.exports.showListing = async (req, res) => {
         res.status(500).send("Unable to load listing.");
     }
 };
+
 
 
 // Create Listing
@@ -105,6 +90,7 @@ module.exports.createListing = async (req, res) => {
     res.redirect("/listings");
 };
 
+
 // Edit Listing Form
 module.exports.renderEditForm = async (req, res) => {
     const { id } = req.params;
@@ -130,6 +116,7 @@ module.exports.renderEditForm = async (req, res) => {
         originalImageUrl
     });
 };
+
 
 // Update Listing
 module.exports.updateListing = async (req, res) => {
@@ -158,6 +145,7 @@ module.exports.updateListing = async (req, res) => {
     req.flash("success", "Listing Updated!");
     res.redirect(`/listings/${id}`);
 };
+
 
 // Delete Listing
 module.exports.destroyListing = async (req, res) => {
