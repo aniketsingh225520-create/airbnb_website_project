@@ -26,22 +26,24 @@ module.exports.renderNewForm = (req, res) => {
     res.render("listings/new.ejs");
 };
 
+
 // Show Listing Route
 module.exports.showListing = async (req, res) => {
     try {
         const { id } = req.params;
 
+        // Validate listing ID
         if (!mongoose.Types.ObjectId.isValid(id)) {
             req.flash("error", "Invalid listing ID!");
             return res.redirect("/listings");
         }
 
-        // Find listing by comparing its ID as a string
-        const rawListing = await Listing.collection.findOne({
-            $expr: {
-                $eq: [{ $toString: "$_id" }, id.trim()]
-            }
-        });
+        // Find listing using the working ID comparison
+        const allListings = await Listing.collection.find({}).toArray();
+
+        const rawListing = allListings.find(
+            item => item._id.toString() === id.trim()
+        );
 
         if (!rawListing) {
             req.flash("error", "Listing not found!");
@@ -50,15 +52,21 @@ module.exports.showListing = async (req, res) => {
 
         const listing = Listing.hydrate(rawListing);
 
-        // Populate listing owner and review authors
+        // Populate owner
         await listing.populate("owner");
 
+        // Populate reviews and review authors
         await listing.populate({
             path: "reviews",
             populate: {
                 path: "author"
             }
         });
+
+        // Ensure reviews is always an array
+        if (!listing.reviews) {
+            listing.reviews = [];
+        }
 
         res.render("listings/show.ejs", { listing });
 
@@ -67,6 +75,7 @@ module.exports.showListing = async (req, res) => {
         res.status(500).send("Unable to load listing.");
     }
 };
+
 
 // Create Listing
 module.exports.createListing = async (req, res) => {
