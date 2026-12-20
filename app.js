@@ -1,5 +1,7 @@
+
 const dns = require("dns");
 dns.setServers(["8.8.8.8", "8.8.4.4"]);
+
 if (process.env.NODE_ENV !== "production") {
     require("dotenv").config();
 }
@@ -54,24 +56,14 @@ async function main() {
     const count = await Listing.countDocuments({});
     console.log("Listings count:", count);
 
-    // Latest MongoDB diagnostic: find listing by title
-    const testListing = await Listing.collection.findOne({
-        title: "Modern Loft in Downtown"
-    });
+    // Check listing owner on Render
+    const testListing = await Listing.findOne({
+        title: "Funny Winter place"
+    }).populate("owner");
 
-    console.log("FOUND BY TITLE:", testListing ? "YES" : "NO");
-
-    if (testListing) {
-        console.log("ACTUAL ID:", testListing._id.toString());
-        console.log("ID TYPE:", testListing._id._bsontype);
-
-        // Check using the exact ID returned by MongoDB
-        const checkId = await Listing.collection.findOne({
-            _id: testListing._id
-        });
-
-        console.log("FOUND BY ACTUAL ID:", checkId ? "YES" : "NO");
-    }
+    console.log("LISTING FOUND:", testListing ? "YES" : "NO");
+    console.log("OWNER:", testListing?.owner);
+    console.log("OWNER NAME:", testListing?.owner?.username);
 
     const store = MongoStore.create({
         client: mongoose.connection.getClient(),
