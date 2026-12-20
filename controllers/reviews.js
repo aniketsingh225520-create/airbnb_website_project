@@ -1,44 +1,50 @@
 const Listing = require("../models/listing");
 const Review = require("../models/review");
 const mongoose = require("mongoose");
+// Create Review
 module.exports.createReview = async (req, res) => {
     const { id } = req.params;
 
     try {
-        // Find listing using the working ID comparison
-        const allListings = await Listing.collection.find({}).toArray();
-
-        const rawListing = allListings.find(
-            item => item._id.toString() === id.trim()
-        );
+        // Find listing
+        const rawListing = await Listing.collection.findOne({
+            $expr: {
+                $eq: [{ $toString: "$_id" }, id.trim()]
+            }
+        });
 
         if (!rawListing) {
             req.flash("error", "Listing not found!");
             return res.redirect("/listings");
         }
 
-        const listing = Listing.hydrate(rawListing);
-
+        // Create review
         const newReview = new Review(req.body.review);
         newReview.author = req.user._id;
 
-        if (!Array.isArray(listing.reviews)) {
-            listing.reviews = [];
+        await newReview.save();
+
+        // Add review ID without Mongoose version checking
+        const result = await Listing.collection.updateOne(
+            { _id: rawListing._id },
+            { $push: { reviews: newReview._id } }
+        );
+
+        if (result.modifiedCount !== 1) {
+            await Review.findByIdAndDelete(newReview._id);
+            req.flash("error", "Unable to attach review to listing!");
+            return res.redirect(`/listings/${id}`);
         }
 
-        listing.reviews.push(newReview._id);
-
-        await newReview.save();
-        await listing.save();
-
         req.flash("success", "New Review Created!");
-        res.redirect(`/listings/${listing._id}`);
+        res.redirect(`/listings/${id}`);
 
     } catch (err) {
         console.log("CREATE REVIEW ERROR:", err);
         res.status(500).send("Unable to create review.");
     }
 };
+
 // Delete Review
 module.exports.destroyReview = async (req, res) => {
     const { id, reviewId } = req.params;
