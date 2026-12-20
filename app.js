@@ -45,7 +45,7 @@ app.use(express.static(path.join(__dirname, "public")));
 
 async function main() {
     await mongoose.connect(dbUrl, {
-        dbName: "Wanderlust"
+        dbName: "wanderlust"
     });
 
     console.log("Connected to MongoDB Atlas");
@@ -67,7 +67,7 @@ async function main() {
 
     const store = MongoStore.create({
         client: mongoose.connection.getClient(),
-        dbName: "Wanderlust",
+        dbName: "wanderlust",
         crypto: {
             secret: process.env.SECRET
         },
